@@ -1,6 +1,6 @@
 /**
- * Vägmärkesbilder från src/assets/signs/.
- * Laddas lazy per bild – undviker att alla ~200 bilder hämtas vid sidladdning.
+ * Vägmärkesbilder från src/assets/signs/ (hämtade från Saferoad Vägservice).
+ * Laddas lazy per bild – undviker att alla bilder hämtas vid sidladdning.
  */
 const imageModules = import.meta.glob<string>('../assets/signs/*.{png,jpg,jpeg,svg,webp}', {
   import: 'default',

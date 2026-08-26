@@ -2,7 +2,7 @@ import { getCategoryLabel, getCategoryOrder } from './signCategories'
 import { vagmarken } from './vagmarken'
 import type { Material } from '../types/material'
 
-/** Materialkatalog baserad på Transportstyrelsens vägmärken. */
+/** Materialkatalog baserad på Transportstyrelsens vägmärken. Bilder från Saferoad. */
 export const materials: Material[] = vagmarken.map((sign) => ({
   id: sign.id,
   code: sign.code,

@@ -1,14 +1,30 @@
 [
   {
-    "pageUrl": "https://www.transportstyrelsen.se/sv/vagtrafik/trafikregler-och-vagmarken/vagmarken/vagmarkeringar/cykelpassage-eller-cykeloverfart/",
-    "reason": "saknar kod eller bild"
+    "name": "F5 Vägvisare",
+    "reason": "koden f5 finns inte i katalogen"
   },
   {
-    "pageUrl": "https://www.transportstyrelsen.se/sv/vagtrafik/trafikregler-och-vagmarken/vagmarken/tillaggstavlor/tunnelkategori/",
-    "reason": "saknar kod eller bild"
+    "name": "F26 -1 Körfält avstängt",
+    "reason": "koden f26 finns inte i katalogen"
   },
   {
-    "pageUrl": "https://www.transportstyrelsen.se/sv/vagtrafik/trafikregler-och-vagmarken/vagmarken/sakerhetsanordningar-i-korsningar-med-jarnvag-eller-sparvag/ljudsignal/",
-    "reason": "saknar kod eller bild"
+    "name": "F25 -1/2 Körfält upphör",
+    "reason": "koden f25 finns inte i katalogen"
+  },
+  {
+    "name": "F25 &#8211; 4 Körfält upphör",
+    "reason": "koden f25 finns inte i katalogen"
+  },
+  {
+    "name": "F24 Färdriktning",
+    "reason": "koden f24 finns inte i katalogen"
+  },
+  {
+    "name": "F23 Omledningsväg",
+    "reason": "koden f23 finns inte i katalogen"
+  },
+  {
+    "name": "B7 Plast N 600&#215;600 PR",
+    "reason": "samma bild som b6"
   }
 ]
