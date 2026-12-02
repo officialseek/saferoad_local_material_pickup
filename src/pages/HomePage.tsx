@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
+import { useBrand } from '../brand/BrandProvider'
 import { Layout } from '../components/Layout'
 
 export function HomePage() {
+  const brand = useBrand()
+
   return (
     <Layout>
       <div className="space-y-6 py-4">
@@ -24,7 +27,7 @@ export function HomePage() {
 
         <p className="text-xs text-saferoad-charcoal-soft">
           Testa demoflödet:{' '}
-          <Link to="/plats/demo" className="glass-link">
+          <Link to={`/${brand.id}/plats/demo`} className="glass-link">
             TESTA DEMOFLÖDET HÄR
           </Link>
         </p>

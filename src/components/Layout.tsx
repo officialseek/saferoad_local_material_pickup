@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import saferoadLogo from '../assets/saferoad-logo.png'
+import { saferoadEnabled } from '../brand/brands'
+import { useBrand } from '../brand/BrandProvider'
 
 interface LayoutProps {
   children: ReactNode
   subtitle?: string
+  wide?: boolean
 }
 
-export function Layout({ children, subtitle = 'Materialavhämtning' }: LayoutProps) {
+export function Layout({ children, subtitle = 'Materialavhämtning', wide = false }: LayoutProps) {
+  const brand = useBrand()
+
   return (
     <div className="relative flex min-h-svh flex-col">
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -17,39 +21,38 @@ export function Layout({ children, subtitle = 'Materialavhämtning' }: LayoutPro
       </div>
 
       <header className="glass-header sticky top-0 z-20">
-        <div className="mx-auto flex max-w-lg items-center gap-4 px-4 py-4">
-          <Link to="/" aria-label="Till startsidan" className="shrink-0 transition hover:opacity-85">
-            <img
-              src={saferoadLogo}
-              alt="Saferoad"
-              className="h-8 w-auto max-w-[160px] object-contain object-left drop-shadow-sm"
-            />
+        <div className="mx-auto flex max-w-lg items-center gap-4 px-4 py-3">
+          <Link
+            to="/"
+            aria-label="Till startsidan"
+            className="shrink-0 transition hover:opacity-85"
+          >
+            <img src={brand.logoHeader} alt={brand.name} className={brand.headerLogoClassName} />
           </Link>
           <div className="min-w-0 border-l border-white/15 pl-4">
             <p className="truncate text-sm font-semibold text-saferoad-warm-white">{subtitle}</p>
-            <p className="text-xs text-saferoad-steel/90">Trafiksäkerhet</p>
+            <p className="text-xs text-saferoad-steel/90">{brand.tagline}</p>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">{children}</main>
+      <main className={`mx-auto w-full flex-1 px-4 py-6 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>{children}</main>
 
       <footer className="glass-footer">
-        <div className="mx-auto max-w-lg px-4 py-4 text-center text-xs text-saferoad-charcoal-soft">
-          <a
-            href="https://www.saferoad-traffic.se/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-link"
-          >
-            <img
-              src={saferoadLogo}
-              alt="Saferoad"
-              className="mx-auto h-4 w-auto max-w-[160px] object-contain brightness-0"
-            />  
-          </a>
-          <br />
-          <p> Sebastian Ekström - 2026</p>
+        <div className="mx-auto flex max-w-lg flex-col items-center gap-2 px-4 py-4 text-center text-xs text-saferoad-charcoal-soft">
+          {brand.website ? (
+            <a href={brand.website} target="_blank" rel="noopener noreferrer" className="glass-link">
+              <img src={brand.logoFooter} alt={brand.name} className={brand.footerLogoClassName} />
+            </a>
+          ) : (
+            <img src={brand.logoFooter} alt={brand.name} className={brand.footerLogoClassName} />
+          )}
+          <p>Sebastian Ekström – 2026</p>
+          {saferoadEnabled && (
+            <Link to="/" className="glass-link">
+              Välj annat varumärke
+            </Link>
+          )}
         </div>
       </footer>
     </div>

@@ -5,9 +5,11 @@ import type { Location } from '../types/location'
 
 interface UsePickupFormOptions {
   location: Location
+  brandId: string
+  brandName: string
 }
 
-export function usePickupForm({ location }: UsePickupFormOptions) {
+export function usePickupForm({ location, brandId, brandName }: UsePickupFormOptions) {
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [reporterName, setReporterName] = useState('')
   const [reporterPhone, setReporterPhone] = useState('')
@@ -40,6 +42,8 @@ export function usePickupForm({ location }: UsePickupFormOptions) {
 
   const buildReport = useCallback((): PickupReport => {
     return {
+      brandId,
+      brandName,
       locationId: location.id,
       locationName: location.name,
       pickedUpAt: new Date().toISOString(),
@@ -48,7 +52,7 @@ export function usePickupForm({ location }: UsePickupFormOptions) {
       notes: notes.trim() || undefined,
       items: selectedItems,
     }
-  }, [location, notes, reporterName, reporterPhone, selectedItems])
+  }, [brandId, brandName, location, notes, reporterName, reporterPhone, selectedItems])
 
   const reset = useCallback(() => {
     setQuantities({})

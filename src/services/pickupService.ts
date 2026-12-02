@@ -7,6 +7,7 @@ export interface SubmitResult {
 
 function formatReportForEmail(report: PickupReport): string {
   const lines = [
+    `Varumärke: ${report.brandName}`,
     `Plats: ${report.locationName} (${report.locationId})`,
     `Tidpunkt: ${new Date(report.pickedUpAt).toLocaleString('sv-SE')}`,
     `Rapporterad av: ${report.reporterName}`,
@@ -46,7 +47,7 @@ export async function submitPickupReport(report: PickupReport): Promise<SubmitRe
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      subject: `Materialavhämtning – ${report.locationName}`,
+      subject: `Materialavhämtning ${report.brandName} – ${report.locationName}`,
       body: emailBody,
       report,
     }),

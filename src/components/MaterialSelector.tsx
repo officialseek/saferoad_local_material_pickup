@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { isPinnedAccessory, pinnedAccessories } from '../data/accessories'
 import {
   featuredCategoryLabel,
   featuredCategoryOrder,
@@ -12,6 +13,7 @@ const PAGE_SIZE = 24
 interface MaterialSelectorProps {
   quantities: Record<string, number>
   onQuantityChange: (materialId: string, quantity: number) => void
+  recentIds?: string[]
 }
 
 interface CategoryGroup {
@@ -19,6 +21,8 @@ interface CategoryGroup {
   categoryOrder: number
   items: typeof materials
   selectedCount: number
+  detail?: string
+  note?: string
 }
 
 function normalizeSearch(value: string): string {
@@ -70,8 +74,10 @@ function CategorySection({
         <div className="min-w-0 text-left">
           <p className="text-sm font-semibold text-saferoad-charcoal">{group.category}</p>
           <p className="text-xs text-saferoad-charcoal-soft">
-            {group.items.length} märken
-            {group.selectedCount > 0 && ` · ${group.selectedCount} valda`}
+            {group.detail ??
+              `${group.items.length} ${group.items.length === 1 ? 'märke' : 'märken'}`}
+            {group.selectedCount > 0 &&
+              ` · ${group.selectedCount} ${group.selectedCount === 1 ? 'vald' : 'valda'}`}
           </p>
         </div>
         <span className="shrink-0 text-saferoad-charcoal-soft transition group-open:rotate-180">
@@ -81,6 +87,9 @@ function CategorySection({
 
       {open && (
         <div className="border-t border-white/35 px-3 py-3">
+          {group.note && (
+            <p className="mb-3 text-xs leading-relaxed text-saferoad-charcoal-soft">{group.note}</p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             {visibleItems.map((material) => (
               <MaterialCard
@@ -107,9 +116,39 @@ function CategorySection({
   )
 }
 
-export function MaterialSelector({ quantities, onQuantityChange }: MaterialSelectorProps) {
+export function MaterialSelector({
+  quantities,
+  onQuantityChange,
+  recentIds,
+}: MaterialSelectorProps) {
   const [search, setSearch] = useState('')
   const query = normalizeSearch(search)
+  const showRecent = recentIds !== undefined
+
+  const recentGroup = useMemo<CategoryGroup | null>(() => {
+    if (!recentIds) return null
+
+    const pinned = pinnedAccessories.filter((material) => matchesSearch(material, query))
+    const signs = recentIds
+      .filter((id) => !isPinnedAccessory(id))
+      .map((id) => materials.find((material) => material.id === id))
+      .filter((material): material is (typeof materials)[number] => Boolean(material))
+      .filter((material) => matchesSearch(material, query))
+    const items = [...pinned, ...signs]
+
+    if (items.length === 0) return null
+
+    return {
+      category: 'Senast valda',
+      categoryOrder: -1,
+      items,
+      selectedCount: items.filter((material) => (quantities[material.id] ?? 0) > 0).length,
+      detail: '1 m stolpe och Uni-fot ligger fast',
+      note: query
+        ? undefined
+        : 'Varje vald skylt lägger automatiskt till 1 m stolpe och en Uni-fot.',
+    }
+  }, [quantities, query, recentIds])
 
   const featuredGroup = useMemo<CategoryGroup | null>(() => {
     const items = featuredSignCodes
@@ -161,18 +200,21 @@ export function MaterialSelector({ quantities, onQuantityChange }: MaterialSelec
   }, [featuredIds, quantities, query])
 
   const totalSelected = useMemo(
-    () => Object.values(quantities).filter((qty) => qty > 0).length,
+    () =>
+      Object.entries(quantities).filter(([id, qty]) => qty > 0 && !isPinnedAccessory(id)).length,
     [quantities],
   )
 
-  const hasResults = featuredGroup !== null || groups.length > 0
+  const hasResults = recentGroup !== null || featuredGroup !== null || groups.length > 0
 
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-base font-semibold text-saferoad-charcoal">Vad har hämtats?</h2>
         <p className="mt-1 text-sm text-saferoad-charcoal-soft">
-          Börja med vanligaste skyltar eller sök i hela katalogen.
+          {showRecent
+            ? 'Börja med senast valda eller sök i hela katalogen.'
+            : 'Börja med vanligaste skyltar eller sök i hela katalogen.'}
         </p>
       </div>
 
@@ -199,6 +241,25 @@ export function MaterialSelector({ quantities, onQuantityChange }: MaterialSelec
         </p>
       ) : (
         <div className="space-y-3">
+          {showRecent && !recentGroup && query.length === 0 && (
+            <div className="glass-panel-accent p-4">
+              <p className="text-sm font-semibold text-saferoad-charcoal">Senast valda</p>
+              <p className="mt-1 text-sm text-saferoad-charcoal-soft">
+                Skyltar du väljer sparas här, så nästa sammanställning går snabbare.
+              </p>
+            </div>
+          )}
+
+          {recentGroup && (
+            <CategorySection
+              group={recentGroup}
+              defaultOpen={query.length === 0 || recentGroup.selectedCount > 0}
+              featured
+              quantities={quantities}
+              onQuantityChange={onQuantityChange}
+            />
+          )}
+
           {featuredGroup && (
             <CategorySection
               group={featuredGroup}

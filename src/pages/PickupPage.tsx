@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useBrand } from '../brand/BrandProvider'
 import { Layout } from '../components/Layout'
 import { MaterialSelector } from '../components/MaterialSelector'
 import { PickupSummary } from '../components/PickupSummary'
@@ -10,6 +11,7 @@ import { usePickupForm } from '../hooks/usePickupForm'
 import { submitPickupReport } from '../services/pickupService'
 
 export function PickupPage() {
+  const brand = useBrand()
   const { platsId } = useParams<{ platsId: string }>()
   const location = platsId ? getLocationById(platsId) : undefined
 
@@ -20,6 +22,8 @@ export function PickupPage() {
 
   const form = usePickupForm({
     location: location ?? { id: platsId ?? '', name: 'Okänd plats' },
+    brandId: brand.id,
+    brandName: brand.name,
   })
 
   if (!platsId || !location) {
@@ -30,8 +34,8 @@ export function PickupPage() {
           <p className="mt-2 text-sm text-saferoad-charcoal-soft">
             QR-koden verkar peka på en okänd plats. Kontrollera koden eller kontakta ansvarig.
           </p>
-          <Link to="/" className="glass-link mt-6 inline-block text-sm">
-            Till startsidan
+          <Link to={`/${brand.id}`} className="glass-link mt-6 inline-block text-sm">
+            Till översikten
           </Link>
         </div>
       </Layout>

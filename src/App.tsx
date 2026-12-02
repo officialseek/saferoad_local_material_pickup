@@ -1,6 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
+import { saferoadEnabled } from './brand/brands'
+import { BrandProvider, useBrand } from './brand/BrandProvider'
+import { BrandSelectPage } from './pages/BrandSelectPage'
 import { HomePage } from './pages/HomePage'
+import { MaterialSummaryPage } from './pages/MaterialSummaryPage'
+import { MaterialTextPage } from './pages/MaterialTextPage'
 
 const PickupPage = lazy(() =>
   import('./pages/PickupPage').then((module) => ({ default: module.PickupPage })),
@@ -14,19 +19,52 @@ function PageLoader() {
   )
 }
 
+function BrandedRoutes() {
+  const { brand } = useParams()
+
+  return (
+    <BrandProvider brandId={brand}>
+      <Outlet />
+    </BrandProvider>
+  )
+}
+
+function LegacyPickupRedirect() {
+  const { platsId } = useParams()
+  if (!saferoadEnabled) return <Navigate to="/seeklabs" replace />
+  return <Navigate to={`/saferoad/plats/${platsId ?? ''}`} replace />
+}
+
+function BrandIndex() {
+  const brand = useBrand()
+  if (brand.id === 'seeklabs') return <MaterialSummaryPage />
+  return <HomePage />
+}
+
+function PickupRoute() {
+  const { brand } = useParams()
+  if (!saferoadEnabled || brand !== 'saferoad') {
+    return <Navigate to="/seeklabs" replace />
+  }
+
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <PickupPage />
+    </Suspense>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route
-          path="/plats/:platsId"
-          element={
-            <Suspense fallback={<PageLoader />}>
-              <PickupPage />
-            </Suspense>
-          }
-        />
+        <Route path="/" element={<BrandSelectPage />} />
+        <Route path="/plats/:platsId" element={<LegacyPickupRedirect />} />
+        <Route path="/:brand" element={<BrandedRoutes />}>
+          <Route index element={<BrandIndex />} />
+          <Route path="text" element={<MaterialTextPage />} />
+          <Route path="plats/:platsId" element={<PickupRoute />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )

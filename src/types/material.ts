@@ -17,6 +17,8 @@ export interface PickupLine {
 }
 
 export interface PickupReport {
+  brandId: string
+  brandName: string
   locationId: string
   locationName: string
   pickedUpAt: string
