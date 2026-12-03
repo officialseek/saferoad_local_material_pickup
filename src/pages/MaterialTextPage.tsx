@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useBrand } from '../brand/BrandProvider'
@@ -20,13 +20,18 @@ export function MaterialTextPage() {
   const { quantities } = usePickedMaterials()
   const [copied, setCopied] = useState(false)
 
+  const picked = useMemo(() => pickedLines(quantities), [quantities])
+  const showingCatalog = catalogOnly || picked.length === 0
+  const heading = showingCatalog ? 'Hela katalogen' : 'Valt material'
+
   const text = useMemo(() => {
-    const picked = pickedLines(quantities)
-    if (!catalogOnly && picked.length > 0) {
-      return formatPickedMaterialText(picked)
-    }
+    if (!showingCatalog) return formatPickedMaterialText(picked)
     return formatMaterialSummaryText(catalogGroups)
-  }, [catalogOnly, quantities])
+  }, [picked, showingCatalog])
+
+  useEffect(() => {
+    document.title = `${heading} – Seeklabs`
+  }, [heading])
 
   const copyText = async () => {
     const area = document.querySelector<HTMLTextAreaElement>('#material-text')
@@ -40,23 +45,26 @@ export function MaterialTextPage() {
   }
 
   return (
-    <Layout subtitle="Text" wide>
+    <Layout subtitle={heading} wide>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to={`/${brand.id}`} className="glass-link text-sm">
-            Tillbaka
+            Tillbaka till sammanfattningen
           </Link>
           <button type="button" className="glass-btn-primary px-4 py-2.5" onClick={copyText}>
             {copied ? 'Kopierad' : 'Kopiera text'}
           </button>
         </div>
 
+        <h1 id="material-text-heading" className="text-2xl font-semibold text-saferoad-charcoal">
+          {heading}
+        </h1>
         <textarea
           id="material-text"
           readOnly
           value={text}
+          aria-labelledby="material-text-heading"
           className="glass-panel-strong min-h-80 w-full resize-y p-4 font-mono text-sm leading-relaxed text-saferoad-charcoal"
-          aria-label="Materialsammanfattning som text"
         />
       </div>
     </Layout>

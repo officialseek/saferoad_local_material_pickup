@@ -2,14 +2,15 @@ import type { PickupLine } from '../types/material'
 
 interface PickupSummaryProps {
   items: PickupLine[]
+  heading?: string
 }
 
-export function PickupSummary({ items }: PickupSummaryProps) {
+export function PickupSummary({ items, heading = 'Sammanfattning' }: PickupSummaryProps) {
   if (items.length === 0) return null
 
   return (
     <section className="glass-panel-accent p-4">
-      <h2 className="text-sm font-semibold text-saferoad-forest">Sammanfattning</h2>
+      <h2 className="text-sm font-semibold text-saferoad-forest">{heading}</h2>
       <ul className="mt-2 space-y-1">
         {items.map((item) => (
           <li key={item.materialId} className="flex justify-between gap-2 text-sm text-saferoad-charcoal">

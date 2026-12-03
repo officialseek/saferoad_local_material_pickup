@@ -52,10 +52,10 @@ export function MaterialCard({ material, quantity, onQuantityChange }: MaterialC
           −
         </button>
 
-        <div className="text-center">
+        <p className="text-center" aria-live="polite" aria-atomic="true">
           <span className="text-lg font-semibold tabular-nums text-saferoad-charcoal">{quantity}</span>
           <span className="block text-[10px] text-saferoad-charcoal-soft">{material.unit}</span>
-        </div>
+        </p>
 
         <button
           type="button"

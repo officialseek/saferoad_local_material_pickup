@@ -4,7 +4,12 @@ import { brands, isBrandAvailable, saferoadEnabled, type Brand } from './brands'
 
 const BrandContext = createContext<Brand | null>(null)
 
-const defaultTitle = 'Materialavhämtning'
+const defaultTitle = 'Materialsammanfattning'
+
+function documentTitle(brand: Brand): string {
+  const product = brand.id === 'saferoad' ? 'Materialavhämtning' : 'Materialsammanfattning'
+  return `${product} – ${brand.name}`
+}
 const defaultThemeColor = '#212427'
 
 interface BrandProviderProps {
@@ -25,7 +30,7 @@ export function BrandProvider({ brandId, children }: BrandProviderProps) {
     const previousType = favicon.type
 
     document.documentElement.dataset.brand = brand.id
-    document.title = `${defaultTitle} – ${brand.name}`
+    document.title = documentTitle(brand)
     favicon.rel = 'icon'
     favicon.type = brand.favicon.endsWith('.svg') ? 'image/svg+xml' : 'image/x-icon'
     favicon.href = brand.favicon

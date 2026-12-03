@@ -56,12 +56,12 @@ export function MaterialSummaryPage() {
           <p className="mt-2 text-sm leading-relaxed text-saferoad-charcoal-soft">
             {hasSelection
               ? 'Texten och PDF:en innehåller det valda materialet. Hela katalogen finns kvar under knapparna.'
-              : 'Välj skyltar och antal, eller öppna hela katalogen som text eller PDF.'}
+              : 'Välj material och antal, eller öppna hela katalogen som text eller PDF.'}
           </p>
 
           {hasSelection && (
             <div className="mt-4">
-              <PickupSummary items={selectedItems} />
+              <PickupSummary items={selectedItems} heading="Valt material" />
             </div>
           )}
 
@@ -105,6 +105,7 @@ export function MaterialSummaryPage() {
           quantities={quantities}
           onQuantityChange={setQuantity}
           recentIds={recentIds}
+          heading="Välj material"
         />
       </div>
     </Layout>

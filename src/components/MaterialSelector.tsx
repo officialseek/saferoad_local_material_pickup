@@ -14,6 +14,7 @@ interface MaterialSelectorProps {
   quantities: Record<string, number>
   onQuantityChange: (materialId: string, quantity: number) => void
   recentIds?: string[]
+  heading?: string
 }
 
 interface CategoryGroup {
@@ -131,6 +132,7 @@ export function MaterialSelector({
   quantities,
   onQuantityChange,
   recentIds,
+  heading = 'Vad har hämtats?',
 }: MaterialSelectorProps) {
   const [search, setSearch] = useState('')
   const query = normalizeSearch(search)
@@ -221,7 +223,7 @@ export function MaterialSelector({
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-saferoad-charcoal">Vad har hämtats?</h2>
+        <h2 className="text-base font-semibold text-saferoad-charcoal">{heading}</h2>
         <p className="mt-1 text-sm text-saferoad-charcoal-soft">
           {showRecent
             ? 'Börja med senast valda eller sök i hela katalogen.'
@@ -230,7 +232,7 @@ export function MaterialSelector({
       </div>
 
       <label className="block">
-        <span className="sr-only">Sök vägmärke</span>
+        <span className="sr-only">Sök material</span>
         <input
           type="search"
           value={search}
@@ -248,7 +250,7 @@ export function MaterialSelector({
 
       {!hasResults ? (
         <p className="glass-panel border-dashed p-6 text-center text-sm text-saferoad-charcoal-soft">
-          Inga vägmärken matchar sökningen.
+          Inget material matchar sökningen.
         </p>
       ) : (
         <div className="space-y-3">

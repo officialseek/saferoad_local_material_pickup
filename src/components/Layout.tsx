@@ -27,7 +27,7 @@ export function Layout({ children, subtitle = 'Materialavhämtning', wide = fals
             aria-label="Till startsidan"
             className="shrink-0 transition hover:opacity-85"
           >
-            <img src={brand.logoHeader} alt={brand.name} className={brand.headerLogoClassName} />
+            <img src={brand.logoHeader} alt="" className={brand.headerLogoClassName} />
           </Link>
           <div className="min-w-0 border-l border-white/15 pl-4">
             <p className="truncate text-sm font-semibold text-saferoad-warm-white">{subtitle}</p>
