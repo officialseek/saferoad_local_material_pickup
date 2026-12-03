@@ -81,24 +81,31 @@ export function MaterialSummaryPage() {
             </button>
           </div>
 
-          {hasSelection && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <button type="button" className="glass-link" onClick={clearQuantities}>
-                Rensa val
-              </button>
-              <Link to={`/${brand.id}/text?katalog=1`} className="glass-link">
-                Hela katalogen som text
-              </Link>
-              <button
-                type="button"
-                className="glass-link"
-                disabled={creatingPdf !== null}
-                onClick={() => downloadPdf('catalog')}
-              >
-                {creatingPdf === 'catalog' ? 'Skapar PDF…' : 'Hela katalogen som PDF'}
-              </button>
-            </div>
-          )}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <button
+              type="button"
+              className="glass-link disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={clearQuantities}
+              disabled={!hasSelection}
+            >
+              Rensa val
+            </button>
+            {hasSelection && (
+              <>
+                <Link to={`/${brand.id}/text?katalog=1`} className="glass-link">
+                  Hela katalogen som text
+                </Link>
+                <button
+                  type="button"
+                  className="glass-link"
+                  disabled={creatingPdf !== null}
+                  onClick={() => downloadPdf('catalog')}
+                >
+                  {creatingPdf === 'catalog' ? 'Skapar PDF…' : 'Hela katalogen som PDF'}
+                </button>
+              </>
+            )}
+          </div>
         </section>
 
         <MaterialSelector
