@@ -5,8 +5,9 @@ import { useBrand } from '../brand/BrandProvider'
 import { materials } from '../data/materials'
 import {
   formatMaterialSummaryText,
+  formatPickedMaterialText,
   groupMaterials,
-  pickedMaterialGroups,
+  pickedLines,
 } from '../data/materialSummary'
 import { usePickedMaterials } from '../hooks/usePickedMaterials'
 
@@ -20,9 +21,9 @@ export function MaterialTextPage() {
   const [copied, setCopied] = useState(false)
 
   const text = useMemo(() => {
-    const picked = pickedMaterialGroups(quantities)
+    const picked = pickedLines(quantities)
     if (!catalogOnly && picked.length > 0) {
-      return formatMaterialSummaryText(picked, new Date(), 'Seeklabs – Inplockat material')
+      return formatPickedMaterialText(picked)
     }
     return formatMaterialSummaryText(catalogGroups)
   }, [catalogOnly, quantities])

@@ -67,6 +67,11 @@ export function countMaterials(groups: MaterialGroup[]): number {
   return groups.reduce((total, group) => total + group.items.length, 0)
 }
 
+/** Färdig text för valt material: bara antal och förkortning. */
+export function formatPickedMaterialText(lines: PickupLine[]): string {
+  return lines.map((line) => `${line.quantity}x - ${line.materialCode}`).join('\n')
+}
+
 export function formatSummaryDate(date: Date): string {
   return date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })
 }

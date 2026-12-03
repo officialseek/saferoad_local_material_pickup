@@ -13,6 +13,7 @@ export const signCategories = [
     label: 'X. Andra anordningar för anvisningar för trafiken',
     order: 9,
   },
+  { id: 'TA', label: 'TA-Material', order: 10 },
 ] as const
 
 export type SignCategoryId = (typeof signCategories)[number]['id']

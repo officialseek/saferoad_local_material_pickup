@@ -29,6 +29,18 @@ function normalizeSearch(value: string): string {
   return value.trim().toLowerCase()
 }
 
+function itemCountLabel(category: string, count: number): string {
+  const noun =
+    category === 'TA-Material'
+      ? count === 1
+        ? 'artikel'
+        : 'artiklar'
+      : count === 1
+        ? 'märke'
+        : 'märken'
+  return `${count} ${noun}`
+}
+
 function matchesSearch(material: (typeof materials)[number], query: string): boolean {
   if (!query) return true
   return (
@@ -74,8 +86,7 @@ function CategorySection({
         <div className="min-w-0 text-left">
           <p className="text-sm font-semibold text-saferoad-charcoal">{group.category}</p>
           <p className="text-xs text-saferoad-charcoal-soft">
-            {group.detail ??
-              `${group.items.length} ${group.items.length === 1 ? 'märke' : 'märken'}`}
+            {group.detail ?? itemCountLabel(group.category, group.items.length)}
             {group.selectedCount > 0 &&
               ` · ${group.selectedCount} ${group.selectedCount === 1 ? 'vald' : 'valda'}`}
           </p>
@@ -231,7 +242,7 @@ export function MaterialSelector({
 
       {totalSelected > 0 && (
         <p className="glass-panel inline-block px-3 py-1.5 text-sm font-medium text-saferoad-forest">
-          {totalSelected} {totalSelected === 1 ? 'märke valt' : 'märken valda'}
+          {totalSelected} {totalSelected === 1 ? 'vald' : 'valda'}
         </p>
       )}
 

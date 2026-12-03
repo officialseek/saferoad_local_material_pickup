@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isPinnedAccessory, pinnedAccessories } from '../data/accessories'
-import { materials } from '../data/materials'
+import { countsAsSign, materials } from '../data/materials'
 
 const RECENT_KEY = 'seeklabs.recentMaterialIds'
 const QUANTITY_KEY = 'seeklabs.pickedQuantities'
@@ -79,12 +79,11 @@ export function usePickedMaterials() {
     const current = quantitiesRef.current
     const previous = current[materialId] ?? 0
     const delta = quantity - previous
-    const isSign = !isPinnedAccessory(materialId)
     const next = { ...current }
 
     writeQuantity(next, materialId, quantity)
 
-    if (isSign && delta !== 0) {
+    if (countsAsSign(materialId) && delta !== 0) {
       for (const accessory of pinnedAccessories) {
         writeQuantity(next, accessory.id, (current[accessory.id] ?? 0) + delta)
       }
@@ -93,7 +92,7 @@ export function usePickedMaterials() {
     quantitiesRef.current = next
     setQuantities(next)
 
-    if (isSign && quantity > previous) {
+    if (!isPinnedAccessory(materialId) && quantity > previous) {
       setRecentIds((ids) => rememberId(ids, materialId))
     }
   }, [])
