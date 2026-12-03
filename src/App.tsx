@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import { saferoadEnabled } from './brand/brands'
 import { BrandProvider, useBrand } from './brand/BrandProvider'
 import { BrandSelectPage } from './pages/BrandSelectPage'
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="plats/:platsId" element={<PickupRoute />} />
         </Route>
       </Routes>
+      <Analytics />
     </BrowserRouter>
   )
 }
