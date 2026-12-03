@@ -12,6 +12,7 @@
     "prune-sign-images": "node scripts/prune-sign-images.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1"
