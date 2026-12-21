@@ -1,9 +1,10 @@
 import {
   countMaterials,
   formatMaterialSummaryText,
-  formatSummaryDate,
+  formatSummaryDateTime,
   type MaterialGroup,
 } from '../data/materialSummary'
+import { depotLabel, jobKindLabel, type JobContext } from '../types/job'
 import { loadPdfLogo, type PdfLogo } from './pdfLogo'
 
 const PAGE_WIDTH = 595.28
@@ -18,6 +19,7 @@ const MUTED = '0.290 0.384 0.471'
 
 type SummaryBlock =
   | { type: 'title'; title: string; total: number; dateLabel: string }
+  | { type: 'job'; kindLabel: string; depotLabel: string }
   | { type: 'category'; label: string }
   | { type: 'material'; code: string; name: string }
 
@@ -112,12 +114,22 @@ function materialLines(name: string): string[] {
 }
 
 function blockHeight(block: SummaryBlock): number {
+  if (block.type === 'job') return 78
   if (block.type === 'title') return 58
   if (block.type === 'category') return 28
   return 15 + (materialLines(block.name).length - 1) * 13
 }
 
 function drawBlock(block: SummaryBlock, y: number): string {
+  if (block.type === 'job') {
+    return [
+      `${LIME} rg\n${LEFT} ${y - 70} ${RIGHT - LEFT} 70 re f\n`,
+      textCommand('F2', 9, SKIFFER, LEFT + 14, y - 16, 'KATEGORI OCH DEPÅ'),
+      textCommand('F2', 20, SKIFFER, LEFT + 14, y - 38, block.kindLabel),
+      textCommand('F2', 16, SKIFFER, LEFT + 14, y - 58, block.depotLabel),
+    ].join('')
+  }
+
   if (block.type === 'title') {
     return [
       textCommand('F2', 18, SKIFFER, LEFT, y - 18, block.title),
@@ -143,7 +155,13 @@ function bodyTopFor(logo: PdfLogo | null): number {
   return logo ? 748 : BODY_TOP
 }
 
-function pageChrome(pageNumber: number, pageCount: number, title: string, logo: PdfLogo | null): string {
+function pageChrome(
+  pageNumber: number,
+  pageCount: number,
+  title: string,
+  logo: PdfLogo | null,
+  headerLabel: string,
+): string {
   const footer = textCommand(
     'F1',
     8,
@@ -156,7 +174,7 @@ function pageChrome(pageNumber: number, pageCount: number, title: string, logo: 
   if (!logo) {
     return [
       textCommand('F2', 9, SKIFFER, LEFT, 814, 'SEEKLABS'),
-      textCommand('F1', 9, MUTED, 430, 814, 'Materialkatalog'),
+      textCommand('F1', 9, MUTED, 360, 814, headerLabel),
       `${LIME} RG\n1 w\n${LEFT} 806 m ${RIGHT} 806 l S\n`,
       footer,
     ].join('')
@@ -166,10 +184,11 @@ function pageChrome(pageNumber: number, pageCount: number, title: string, logo: 
   const width = height * (logo.width / logo.height)
   const x = LEFT
   const y = 774
+  const labelX = Math.max(280, RIGHT - textWidth(headerLabel, 9))
 
   return [
     `q\n${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm\n/Im1 Do\nQ\n`,
-    textCommand('F1', 9, MUTED, 390, y + 16, 'Materialkatalog'),
+    textCommand('F1', 9, MUTED, labelX, y + 16, headerLabel),
     `${LIME} RG\n1 w\n${LEFT} 766 m ${RIGHT} 766 l S\n`,
     footer,
   ].join('')
@@ -206,9 +225,10 @@ function renderPage(
   pageCount: number,
   title: string,
   logo: PdfLogo | null,
+  headerLabel: string,
 ): string {
   let y = bodyTopFor(logo)
-  let stream = pageChrome(pageNumber, pageCount, title, logo)
+  let stream = pageChrome(pageNumber, pageCount, title, logo, headerLabel)
   for (const block of blocks) {
     stream += drawBlock(block, y)
     y -= blockHeight(block)
@@ -221,15 +241,24 @@ export function buildMaterialSummaryPdf(
   generatedAt = new Date(),
   title = 'Materialsammanfattning',
   logo: PdfLogo | null = null,
+  job?: JobContext,
 ): Uint8Array {
-  const blocks: SummaryBlock[] = [
-    {
-      type: 'title',
-      title,
-      total: countMaterials(groups),
-      dateLabel: formatSummaryDate(generatedAt),
-    },
-  ]
+  const blocks: SummaryBlock[] = []
+
+  if (job) {
+    blocks.push({
+      type: 'job',
+      kindLabel: jobKindLabel(job.kind),
+      depotLabel: depotLabel(job.depot),
+    })
+  }
+
+  blocks.push({
+    type: 'title',
+    title,
+    total: countMaterials(groups),
+    dateLabel: formatSummaryDateTime(generatedAt),
+  })
 
   for (const group of groups) {
     blocks.push({ type: 'category', label: group.category })
@@ -240,8 +269,13 @@ export function buildMaterialSummaryPdf(
 
   const bodyTop = bodyTopFor(logo)
   const pages = paginate(blocks, bodyTop)
+  const headerLabel = job
+    ? `${jobKindLabel(job.kind)}  ·  ${depotLabel(job.depot)}`
+    : 'Materialkatalog'
   return assemblePdf(
-    pages.map((page, index) => renderPage(page, index + 1, pages.length, title, logo)),
+    pages.map((page, index) =>
+      renderPage(page, index + 1, pages.length, title, logo, headerLabel),
+    ),
     logo,
   )
 }
@@ -326,7 +360,7 @@ function assemblePdf(pageStreams: string[], logo: PdfLogo | null): Uint8Array {
   return concatBytes(chunks)
 }
 
-function downloadBlob(filename: string, blob: Blob) {
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -341,15 +375,23 @@ function fileStamp(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${year}-${month}-${day}-${hours}${minutes}`
+}
+
+export interface MaterialPdfFile {
+  filename: string
+  pdf: Uint8Array
+  generatedAt: Date
 }
 
 export function downloadMaterialSummaryText(
   groups: MaterialGroup[],
   generatedAt = new Date(),
-  options?: { heading?: string; filenamePrefix?: string },
+  options?: { heading?: string; filenamePrefix?: string; job?: JobContext },
 ) {
-  const text = formatMaterialSummaryText(groups, generatedAt, options?.heading)
+  const text = formatMaterialSummaryText(groups, generatedAt, options?.heading, options?.job)
   const prefix = options?.filenamePrefix ?? 'seeklabs-materialsammanfattning'
   downloadBlob(
     `${prefix}-${fileStamp(generatedAt)}.txt`,
@@ -357,17 +399,28 @@ export function downloadMaterialSummaryText(
   )
 }
 
-export async function downloadMaterialSummaryPdf(
+export async function createMaterialSummaryPdf(
   groups: MaterialGroup[],
   generatedAt = new Date(),
-  options?: { title?: string; filenamePrefix?: string },
-) {
+  options?: { title?: string; filenamePrefix?: string; job?: JobContext },
+): Promise<MaterialPdfFile> {
   const title = options?.title ?? 'Materialsammanfattning'
   const prefix = options?.filenamePrefix ?? 'seeklabs-materialsammanfattning'
   const logo = await loadPdfLogo()
-  const pdf = buildMaterialSummaryPdf(groups, generatedAt, title, logo)
-  downloadBlob(
-    `${prefix}-${fileStamp(generatedAt)}.pdf`,
-    new Blob([pdf.slice()], { type: 'application/pdf' }),
-  )
+  const pdf = buildMaterialSummaryPdf(groups, generatedAt, title, logo, options?.job)
+  return {
+    filename: `${prefix}-${fileStamp(generatedAt)}.pdf`,
+    pdf,
+    generatedAt,
+  }
+}
+
+export async function downloadMaterialSummaryPdf(
+  groups: MaterialGroup[],
+  generatedAt = new Date(),
+  options?: { title?: string; filenamePrefix?: string; job?: JobContext },
+): Promise<MaterialPdfFile> {
+  const file = await createMaterialSummaryPdf(groups, generatedAt, options)
+  downloadBlob(file.filename, new Blob([file.pdf.slice()], { type: 'application/pdf' }))
+  return file
 }

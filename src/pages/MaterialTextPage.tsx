@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { JobContextBanner } from '../components/JobContextBanner'
 import { Layout } from '../components/Layout'
 import { useBrand } from '../brand/BrandProvider'
 import { materials } from '../data/materials'
@@ -9,12 +10,15 @@ import {
   groupMaterials,
   pickedLines,
 } from '../data/materialSummary'
+import { useJobContext } from '../hooks/useJobContext'
 import { usePickedMaterials } from '../hooks/usePickedMaterials'
+import { jobMaterialTitle } from '../types/job'
 
 const catalogGroups = groupMaterials(materials)
 
 export function MaterialTextPage() {
   const brand = useBrand()
+  const { job } = useJobContext()
   const [searchParams] = useSearchParams()
   const catalogOnly = searchParams.get('katalog') === '1'
   const { quantities } = usePickedMaterials()
@@ -22,12 +26,14 @@ export function MaterialTextPage() {
 
   const picked = useMemo(() => pickedLines(quantities), [quantities])
   const showingCatalog = catalogOnly || picked.length === 0
-  const heading = showingCatalog ? 'Hela katalogen' : 'Valt material'
+  const heading = showingCatalog ? 'Hela katalogen' : job ? jobMaterialTitle(job.kind) : 'Valt material'
+  const generatedAt = useMemo(() => new Date(), [])
 
   const text = useMemo(() => {
-    if (!showingCatalog) return formatPickedMaterialText(picked)
-    return formatMaterialSummaryText(catalogGroups)
-  }, [picked, showingCatalog])
+    if (!job) return ''
+    if (!showingCatalog) return formatPickedMaterialText(picked, job, generatedAt)
+    return formatMaterialSummaryText(catalogGroups, generatedAt, 'Seeklabs – Materialsammanfattning', job)
+  }, [generatedAt, job, picked, showingCatalog])
 
   useEffect(() => {
     document.title = `${heading} – Seeklabs`
@@ -44,11 +50,15 @@ export function MaterialTextPage() {
     }
   }
 
+  if (!job) return null
+
   return (
     <Layout subtitle={heading} wide>
       <div className="space-y-4">
+        <JobContextBanner job={job} />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link to={`/${brand.id}`} className="glass-link text-sm">
+          <Link to={`/${brand.id}/material`} className="glass-link text-sm">
             Tillbaka till sammanfattningen
           </Link>
           <button type="button" className="glass-btn-primary px-4 py-2.5" onClick={copyText}>

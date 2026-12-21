@@ -1,29 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useBrand } from '../brand/BrandProvider'
+import { JobContextBanner } from '../components/JobContextBanner'
 import { MaterialSelector } from '../components/MaterialSelector'
 import { PickupSummary } from '../components/PickupSummary'
 import { Layout } from '../components/Layout'
 import { materials } from '../data/materials'
-import { groupMaterials, pickedLines, pickedMaterialGroups } from '../data/materialSummary'
+import {
+  formatPickedMaterialText,
+  groupMaterials,
+  pickedLines,
+  pickedMaterialGroups,
+} from '../data/materialSummary'
+import { useJobContext } from '../hooks/useJobContext'
 import { usePickedMaterials } from '../hooks/usePickedMaterials'
+import { saveEventLogEntry } from '../services/eventLog'
 import { downloadMaterialSummaryPdf } from '../services/materialExport'
+import { jobFilenamePrefix, jobMaterialTitle } from '../types/job'
 
 const catalogGroups = groupMaterials(materials)
 
-const pickedExport = {
-  heading: 'Seeklabs – Inplockat material',
-  title: 'Inplockat material',
-  filenamePrefix: 'seeklabs-inplockat',
-}
-
 export function MaterialSummaryPage() {
   const brand = useBrand()
+  const { job } = useJobContext()
   const { quantities, recentIds, setQuantity, clearQuantities } = usePickedMaterials()
   const [creatingPdf, setCreatingPdf] = useState<'selection' | 'catalog' | null>(null)
+  const [logNotice, setLogNotice] = useState<string | null>(null)
 
   const selectedItems = useMemo(() => pickedLines(quantities), [quantities])
-
   const pickedGroups = useMemo(() => pickedMaterialGroups(quantities), [quantities])
   const hasSelection = selectedItems.length > 0
   const textPath = hasSelection ? `/${brand.id}/text` : `/${brand.id}/text?katalog=1`
@@ -32,14 +36,36 @@ export function MaterialSummaryPage() {
     document.title = 'Materialsammanfattning – Seeklabs'
   }, [])
 
+  if (!job) return null
+
   const downloadPdf = async (scope: 'selection' | 'catalog') => {
     setCreatingPdf(scope)
+    setLogNotice(null)
     try {
+      const generatedAt = new Date()
       if (scope === 'selection') {
-        await downloadMaterialSummaryPdf(pickedGroups, new Date(), pickedExport)
+        const title = jobMaterialTitle(job.kind)
+        const file = await downloadMaterialSummaryPdf(pickedGroups, generatedAt, {
+          title,
+          filenamePrefix: jobFilenamePrefix(job),
+          job,
+        })
+        try {
+          await saveEventLogEntry({
+            job,
+            items: selectedItems,
+            pdfFilename: file.filename,
+            pdf: file.pdf,
+            summaryText: formatPickedMaterialText(selectedItems, job, generatedAt),
+            createdAt: generatedAt,
+          })
+          setLogNotice('PDF:en är sparad i händelseloggen.')
+        } catch {
+          setLogNotice('PDF:en skapades, men den kunde inte sparas i händelseloggen.')
+        }
         return
       }
-      await downloadMaterialSummaryPdf(catalogGroups)
+      await downloadMaterialSummaryPdf(catalogGroups, generatedAt, { job })
     } finally {
       setCreatingPdf(null)
     }
@@ -48,6 +74,8 @@ export function MaterialSummaryPage() {
   return (
     <Layout subtitle="Materialsammanfattning" wide>
       <div className="space-y-5">
+        <JobContextBanner job={job} />
+
         <section className="glass-panel-strong p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-saferoad-forest">
             Seeklabs
@@ -81,6 +109,15 @@ export function MaterialSummaryPage() {
             </button>
           </div>
 
+          {logNotice && (
+            <p className="mt-3 text-sm text-saferoad-forest" role="status">
+              {logNotice}{' '}
+              <Link to={`/${brand.id}/logg`} className="glass-link">
+                Öppna händelseloggen
+              </Link>
+            </p>
+          )}
+
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <button
               type="button"
@@ -90,6 +127,9 @@ export function MaterialSummaryPage() {
             >
               Rensa val
             </button>
+            <Link to={`/${brand.id}/logg`} className="glass-link">
+              Händelselogg
+            </Link>
             {hasSelection && (
               <>
                 <Link to={`/${brand.id}/text?katalog=1`} className="glass-link">

@@ -1,5 +1,6 @@
 import { pinnedAccessories } from './accessories'
 import { materials } from './materials'
+import { depotLabel, jobKindLabel, type JobContext } from '../types/job'
 import type { Material, PickupLine } from '../types/material'
 
 export interface MaterialGroup {
@@ -67,24 +68,47 @@ export function countMaterials(groups: MaterialGroup[]): number {
   return groups.reduce((total, group) => total + group.items.length, 0)
 }
 
+export function formatJobHeader(job: JobContext, generatedAt = new Date()): string[] {
+  return [
+    jobKindLabel(job.kind),
+    depotLabel(job.depot),
+    `${formatSummaryDate(generatedAt)} ${formatSummaryTime(generatedAt)}`,
+  ]
+}
+
 /** Färdig text för valt material: bara antal och förkortning. */
-export function formatPickedMaterialText(lines: PickupLine[]): string {
-  return lines.map((line) => `${line.quantity}x - ${line.materialCode}`).join('\n')
+export function formatPickedMaterialText(
+  lines: PickupLine[],
+  job?: JobContext,
+  generatedAt = new Date(),
+): string {
+  const body = lines.map((line) => `${line.quantity}x - ${line.materialCode}`).join('\n')
+  if (!job) return body
+  return [...formatJobHeader(job, generatedAt), '', body].join('\n')
 }
 
 export function formatSummaryDate(date: Date): string {
   return date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+export function formatSummaryTime(date: Date): string {
+  return date.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function formatSummaryDateTime(date: Date): string {
+  return `${formatSummaryDate(date)}, ${formatSummaryTime(date)}`
+}
+
 export function formatMaterialSummaryText(
   groups: MaterialGroup[],
   generatedAt = new Date(),
   heading = 'Seeklabs – Materialsammanfattning',
+  job?: JobContext,
 ): string {
   const total = countMaterials(groups)
   const lines = [
     heading,
-    formatSummaryDate(generatedAt),
+    ...(job ? formatJobHeader(job, generatedAt) : [formatSummaryDateTime(generatedAt)]),
     total === 1 ? '1 vägmärke' : `${total} vägmärken`,
     '',
   ]
