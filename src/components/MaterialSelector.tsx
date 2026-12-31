@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { isPinnedAccessory, pinnedAccessories } from '../data/accessories'
+import {
+  catalogAccessories,
+  isPinnedAccessory,
+  packageAccessories,
+  pinnedAccessories,
+} from '../data/accessories'
 import {
   featuredCategoryLabel,
   featuredCategoryOrder,
@@ -36,9 +41,11 @@ function itemCountLabel(category: string, count: number): string {
       ? count === 1
         ? 'artikel'
         : 'artiklar'
-      : count === 1
-        ? 'märke'
-        : 'märken'
+      : category === 'Paket'
+        ? 'paket'
+        : count === 1
+          ? 'märke'
+          : 'märken'
   return `${count} ${noun}`
 }
 
@@ -50,16 +57,25 @@ function matchesSearch(material: (typeof materials)[number], query: string): boo
   )
 }
 
+function findRecentMaterial(id: string): (typeof materials)[number] | undefined {
+  return (
+    materials.find((material) => material.id === id) ??
+    catalogAccessories.find((material) => material.id === id)
+  )
+}
+
 function CategorySection({
   group,
   defaultOpen,
   featured = false,
+  forceOpen = false,
   quantities,
   onQuantityChange,
 }: {
   group: CategoryGroup
   defaultOpen: boolean
   featured?: boolean
+  forceOpen?: boolean
   quantities: Record<string, number>
   onQuantityChange: (materialId: string, quantity: number) => void
 }) {
@@ -67,12 +83,12 @@ function CategorySection({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   useEffect(() => {
-    setOpen(defaultOpen)
-  }, [defaultOpen])
+    if (forceOpen) setOpen(true)
+  }, [forceOpen])
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [group.category, group.items.length])
+  }, [group.category])
 
   const visibleItems = group.items.slice(0, visibleCount)
   const remainingCount = group.items.length - visibleItems.length
@@ -142,12 +158,18 @@ export function MaterialSelector({
     if (!recentIds) return null
 
     const pinned = pinnedAccessories.filter((material) => matchesSearch(material, query))
-    const signs = recentIds
+    const recentItems = recentIds
       .filter((id) => !isPinnedAccessory(id))
-      .map((id) => materials.find((material) => material.id === id))
+      .map((id) => findRecentMaterial(id))
       .filter((material): material is (typeof materials)[number] => Boolean(material))
       .filter((material) => matchesSearch(material, query))
-    const items = [...pinned, ...signs]
+    const selectedPackageAccessories = packageAccessories.filter(
+      (material) =>
+        (quantities[material.id] ?? 0) > 0 &&
+        matchesSearch(material, query) &&
+        !recentItems.some((item) => item.id === material.id),
+    )
+    const items = [...pinned, ...selectedPackageAccessories, ...recentItems]
 
     if (items.length === 0) return null
 
@@ -159,7 +181,7 @@ export function MaterialSelector({
       detail: '1 m stolpe och Uni-fot ligger fast',
       note: query
         ? undefined
-        : 'Varje vald skylt lägger automatiskt till 1 m stolpe och en Uni-fot.',
+        : 'Varje vald skylt lägger automatiskt till 1 m stolpe och en Uni-fot. Paket lägger till det material som ingår.',
     }
   }, [quantities, query, recentIds])
 
@@ -268,6 +290,7 @@ export function MaterialSelector({
               group={recentGroup}
               defaultOpen={query.length === 0 || recentGroup.selectedCount > 0}
               featured
+              forceOpen={query.length > 0}
               quantities={quantities}
               onQuantityChange={onQuantityChange}
             />
@@ -278,6 +301,7 @@ export function MaterialSelector({
               group={featuredGroup}
               defaultOpen={query.length === 0 || featuredGroup.selectedCount > 0}
               featured
+              forceOpen={query.length > 0}
               quantities={quantities}
               onQuantityChange={onQuantityChange}
             />
@@ -288,6 +312,7 @@ export function MaterialSelector({
               key={group.category}
               group={group}
               defaultOpen={query.length > 0 || group.selectedCount > 0}
+              forceOpen={query.length > 0}
               quantities={quantities}
               onQuantityChange={onQuantityChange}
             />

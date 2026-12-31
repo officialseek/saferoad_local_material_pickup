@@ -1,11 +1,14 @@
+import { materialPackages } from './packages'
 import { getCategoryLabel, getCategoryOrder } from './signCategories'
 import { hasSignImage } from './signImages'
 import { vagmarken } from './vagmarken'
 import type { Material } from '../types/material'
 
 const taCategory = getCategoryLabel('TA')
+const packageCategory = 'Paket'
+const packageCategoryOrder = getCategoryOrder('TA') + 1
 
-/** Vägmärken med bild, plus TA-material som inte ingår i vägmärkesförteckningen. */
+/** Vägmärken med bild, plus TA-material och paket som inte ingår i vägmärkesförteckningen. */
 export const materials: Material[] = [
   ...vagmarken
     .filter((sign) => hasSignImage(sign.id))
@@ -30,6 +33,16 @@ export const materials: Material[] = [
       category: taCategory,
       categoryOrder: getCategoryOrder('TA'),
     })),
+  ...materialPackages
+    .filter((item) => hasSignImage(item.id))
+    .map((item) => ({
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      unit: 'st',
+      category: packageCategory,
+      categoryOrder: packageCategoryOrder,
+    })),
 ]
 
 export function getMaterialById(id: string): Material | undefined {
@@ -40,8 +53,12 @@ export function getMaterialByCode(code: string): Material | undefined {
   return materials.find((material) => material.code === code)
 }
 
-/** Skylt som monteras på stolpe. TA-material räknas inte. */
+/** Skylt som monteras på stolpe. TA-material och paket räknas inte. */
 export function countsAsSign(materialId: string): boolean {
   const material = getMaterialById(materialId)
-  return material !== undefined && material.category !== taCategory
+  return (
+    material !== undefined &&
+    material.category !== taCategory &&
+    material.category !== packageCategory
+  )
 }

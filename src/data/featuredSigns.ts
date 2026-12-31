@@ -9,9 +9,12 @@ export const featuredSignCodes = [
   'B6',
   'B7',
   'C2',
+  'C2-rödlykta',
   'C25',
   'X3',
   'X2',
+  'X2-kort',
+  'X2-lång',
   'X1',
 ] as const
 

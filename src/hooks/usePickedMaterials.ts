@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isPinnedAccessory, pinnedAccessories } from '../data/accessories'
+import { catalogAccessories, isPinnedAccessory, pinnedAccessories } from '../data/accessories'
 import { countsAsSign, materials } from '../data/materials'
+import { getPackageContents } from '../data/packages'
 
 const RECENT_KEY = 'seeklabs.recentMaterialIds'
 const QUANTITY_KEY = 'seeklabs.pickedQuantities'
@@ -8,7 +9,7 @@ const MAX_RECENT = 16
 
 const knownIds = new Set([
   ...materials.map((material) => material.id),
-  ...pinnedAccessories.map((material) => material.id),
+  ...catalogAccessories.map((material) => material.id),
 ])
 
 function readRecentIds(): string[] {
@@ -51,7 +52,21 @@ function writeQuantity(target: Record<string, number>, materialId: string, quant
 }
 
 function rememberId(ids: string[], materialId: string): string[] {
-  return [materialId, ...ids.filter((id) => id !== materialId)].slice(0, MAX_RECENT)
+  if (ids.includes(materialId)) return ids
+  return [materialId, ...ids].slice(0, MAX_RECENT)
+}
+
+function rememberSelection(ids: string[], materialId: string): string[] {
+  let next = rememberId(ids, materialId)
+  const packageContents = getPackageContents(materialId)
+  if (!packageContents) return next
+
+  for (const accessoryId of Object.keys(packageContents)) {
+    if (!isPinnedAccessory(accessoryId)) {
+      next = rememberId(next, accessoryId)
+    }
+  }
+  return next
 }
 
 export function usePickedMaterials() {
@@ -83,9 +98,16 @@ export function usePickedMaterials() {
 
     writeQuantity(next, materialId, quantity)
 
-    if (countsAsSign(materialId) && delta !== 0) {
-      for (const accessory of pinnedAccessories) {
-        writeQuantity(next, accessory.id, (current[accessory.id] ?? 0) + delta)
+    if (delta !== 0) {
+      const packageContents = getPackageContents(materialId)
+      if (packageContents) {
+        for (const [accessoryId, amount] of Object.entries(packageContents)) {
+          writeQuantity(next, accessoryId, (current[accessoryId] ?? 0) + delta * amount)
+        }
+      } else if (countsAsSign(materialId)) {
+        for (const accessory of pinnedAccessories) {
+          writeQuantity(next, accessory.id, (current[accessory.id] ?? 0) + delta)
+        }
       }
     }
 
@@ -93,7 +115,7 @@ export function usePickedMaterials() {
     setQuantities(next)
 
     if (!isPinnedAccessory(materialId) && quantity > previous) {
-      setRecentIds((ids) => rememberId(ids, materialId))
+      setRecentIds((ids) => rememberSelection(ids, materialId))
     }
   }, [])
 

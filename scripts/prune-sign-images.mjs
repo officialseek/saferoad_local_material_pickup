@@ -7,12 +7,20 @@ const ROOT = join(__dirname, '..')
 const SIGNS_DIR = join(ROOT, 'src', 'assets', 'signs')
 const VAGMARKEN_PATH = join(ROOT, 'src', 'data', 'vagmarken.ts')
 
-function getVagmarkeIds() {
-  const content = readFileSync(VAGMARKEN_PATH, 'utf8')
-  return new Set([...content.matchAll(/id: '([^']+)'/g)].map((match) => match[1]))
+function idsFromFile(path) {
+  const content = readFileSync(path, 'utf8')
+  return [...content.matchAll(/id: '([^']+)'/g)].map((match) => match[1])
 }
 
-const ids = getVagmarkeIds()
+const ids = new Set([
+  ...idsFromFile(VAGMARKEN_PATH),
+  ...idsFromFile(join(ROOT, 'src', 'data', 'packages.ts')),
+  '1m_alu',
+  'ta-balk',
+  '100-buffert',
+  'komplett-buffert',
+  'trafikbuffert-80-matta',
+])
 let removed = 0
 
 for (const file of readdirSync(SIGNS_DIR)) {

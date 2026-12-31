@@ -1,4 +1,4 @@
-import { pinnedAccessories } from './accessories'
+import { catalogAccessories } from './accessories'
 import { materials } from './materials'
 import { depotLabel, jobKindLabel, type JobContext } from '../types/job'
 import type { Material, PickupLine } from '../types/material'
@@ -34,7 +34,7 @@ export function groupMaterials(items: Material[]): MaterialGroup[] {
 }
 
 function pickableMaterials(): Material[] {
-  return [...pinnedAccessories, ...materials]
+  return [...catalogAccessories, ...materials]
 }
 
 export function pickedLines(quantities: Record<string, number>): PickupLine[] {
